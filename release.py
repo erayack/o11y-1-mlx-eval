@@ -1,0 +1,304 @@
+"""Stage an allowlisted distribution, offline by default. No credentials in output."""
+
+import argparse
+import hashlib
+import json
+import shutil
+import statistics
+import subprocess
+from pathlib import Path
+
+from lab import read
+
+ROOT = Path("release")
+SPACE = "O11y-1-Lab"
+EVAL = "O11y-1-Eval"
+REPAIR = "PromQL-Repair-10K"
+MAC = "O11y-1-Mac"
+PUBLIC = [SPACE, EVAL, REPAIR, MAC]
+COMMON = [
+    "api.py",
+    "lab.py",
+    "go.mod",
+    "go.sum",
+    "main.go",
+    "requirements.txt",
+    "Dockerfile",
+    ".dockerignore",
+    "apps/web/main.tsx",
+    "apps/web/index.html",
+    "apps/web/style.css",
+    "apps/web/package.json",
+    "apps/web/package-lock.json",
+    "datasets/queries.jsonl",
+    "datasets/incidents.jsonl",
+    "datasets/dashboards.jsonl",
+    "datasets/repairs.jsonl",
+    "artifacts/predictions.jsonl",
+    "artifacts/hardware.jsonl",
+]
+EXTRA = [
+    "artifacts/flash-notes.md",
+    "run.py",
+    "release.py",
+    "test_lab.py",
+    "scenarios.py",
+    "requirements-mac.txt",
+    "Makefile",
+    "apps/web/smoke.mjs",
+    "README.md",
+    ".gitignore",
+    "models.py",
+    "browser_js.go",
+    "static_space.py",
+    "apps/web/local.js",
+    "apps/web/prom-worker.js",
+    "cards/eval.md",
+    "cards/repair.md",
+    "cards/space.md",
+]
+
+
+def records(name):
+    p = Path("artifacts") / (name + ".jsonl")
+    return [json.loads(l) for l in p.read_text().splitlines()] if p.exists() else []
+
+
+def report():
+    pred = records("predictions")
+    bench = records("hardware")
+    lines = [
+        "# Recorded runs",
+        "",
+        "Synthetic tasks only. Accuracy over the completed subset, not a leaderboard. Base is Qwen2.5-1.5B, not the parent of O11y-1.",
+        "",
+    ]
+    queries = [r for r in pred if r["id"].startswith("q-")]
+    models = sorted({r["model"] for r in queries})
+    if models:
+        common = set.intersection(
+            *[{r["id"] for r in queries if r["model"] == m} for m in models]
+        )
+        if common:
+            lines.extend(
+                [
+                    "## Matched PromQL cases",
+                    "",
+                    "Executable means the engine returned a result (possibly empty) on every fixture. Passing also requires matching the reference labels, timestamps and values in all five worlds. This tests finite examples, not universal query equivalence.",
+                    "",
+                    "|Model|Cases|Executable|Passed|Executable but wrong|",
+                    "|---|---:|---:|---:|---:|",
+                ]
+            )
+            for m in models:
+                matched = [r for r in queries if r["model"] == m and r["id"] in common]
+                if len(matched) != len(common):
+                    raise ValueError(
+                        f"Duplicate predictions for {m}; separate protocols before comparison"
+                    )
+                valid = sum(x["valid"] for x in matched)
+                passed = sum(x["passed"] for x in matched)
+                lines.append(f"|{m}|{len(matched)}|{valid}|{passed}|{valid - passed}|")
+            lines.append("")
+            if common == {f"q-{i:03}" for i in range(30)}:
+                lines.extend(
+                    [
+                        "Only q-000 through q-029: one service (cart), ten task templates repeated with three parameter settings. Not 30 independent scenarios. The checkpoints differ in scale, training and prompt format; this is not an estimate of the effect of specialization.",
+                        "",
+                    ]
+                )
+    flash = [r for r in queries if r["model"] == "manojm321/o11y-1-flash-4bit-mlx"]
+    if flash:
+        lines.extend(
+            [
+                "## Flash PromQL coverage",
+                "",
+                "Text only, greedy decoding, one attempt per task. Each task must pass all five traffic fixtures. The full PromQL set contains 10 templates × 5 services × 3 label choices × 2 parameter settings. It is not Grafana’s o11y-bench. The incident and panel tasks are not part of this score.",
+                "",
+                "|Task|Cases|Executable|Passed|Executable but wrong|",
+                "|---|---:|---:|---:|---:|",
+            ]
+        )
+        for category in [*sorted({x["category"] for x in flash}), "Total"]:
+            group = [
+                x for x in flash if category == "Total" or x["category"] == category
+            ]
+            valid = sum(x["valid"] for x in group)
+            passed = sum(x["passed"] for x in group)
+            lines.append(f"|{category}|{len(group)}|{valid}|{passed}|{valid - passed}|")
+        lines.append("")
+    for m in sorted({r["model"] for r in pred + bench}):
+        rows = [r for r in pred if r["model"] == m]
+        hw = [r for r in bench if r["model"] == m]
+        sample = (rows + hw)[0]
+        lines.extend(
+            [
+                f"## {m}",
+                f"{sample['hardware']} / {sample['runtime']} / `{sample['revision']}`",
+                "",
+            ]
+        )
+        if "cache_mib" in sample:
+            lines.extend(
+                [
+                    f"Text only. MLX allocation cache capped at {sample['cache_mib']} MiB, prefill chunks of {sample['prefill_step']} tokens. Baselines used default caching and 256-token chunks. TTFT excludes model load; memory is peak MLX allocation, not total system memory.",
+                    "",
+                ]
+            )
+        for kind in ["q", "i", "d"]:
+            task = [r for r in rows if r["id"].startswith(kind + "-")]
+            if task:
+                lines.append(
+                    f"{kind}: {sum(x['passed'] for x in task)}/{len(task)} passed; IDs {task[0]['id']} through {task[-1]['id']}."
+                )
+        if hw:
+            lines.extend(
+                [
+                    "",
+                    "|Context|Runs|Median TTFT s|Median prefill tok/s|Median decode tok/s|Max MLX GiB|",
+                    "|---|---|---|---|---|---|",
+                ]
+            )
+            for n in sorted({r["context"] for r in hw}):
+                group = [r for r in hw if r["context"] == n]
+                vals = [
+                    statistics.median(x[k] for x in group)
+                    for k in ["ttft", "prefill_tps", "decode_tps"]
+                ]
+                vals.append(max(x["peak_gib"] for x in group))
+                lines.append(f"|{n}|{len(group)}|" + "".join(f"{v:.2f}|" for v in vals))
+        lines.append("")
+    if not any("o11y-1-flash" in r["model"] for r in pred):
+        lines.append("No O11y-1 predictions recorded. Baselines are not Flash results.")
+    elif Path("artifacts/flash-notes.md").is_file():
+        lines.append(Path("artifacts/flash-notes.md").read_text().rstrip())
+    Path("REPORT.md").write_text("\n".join(lines) + "\n")
+
+
+def copy(path, folder, name=None):
+    dest = folder / (name or path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, dest)
+
+
+def stage():
+    report()
+    ROOT.mkdir(exist_ok=True)
+    for name in PUBLIC:
+        out = ROOT / name
+        if out.exists():
+            # Never upload stale files or accidentally delete a local checkout.
+            if (out / ".git").exists() or not (out / "SHA256SUMS").is_file():
+                raise ValueError(f"Unmanaged output {out}")
+            old = manifest(out)
+            if old != (out / "SHA256SUMS").read_text():
+                raise ValueError(f"Local edits in {out}; move aside first")
+            shutil.rmtree(out)
+        out.mkdir()
+        if name in (SPACE, MAC):
+            for src in COMMON + ["REPORT.md"] + (EXTRA if name == MAC else []):
+                copy(src, out)
+            if name == SPACE:
+                copy("cards/space.md", out, "README.md")
+        elif name == EVAL:
+            copy("cards/eval.md", out, "README.md")
+            for dataset in ["queries", "incidents", "dashboards"]:
+                rows = read(dataset)
+                if dataset == "queries":
+                    for r in rows:
+                        for w in r["worlds"]:
+                            for s in w:
+                                s["values"] = [
+                                    dict(timestamp=t, value=v) for t, v in s["values"]
+                                ]
+                (out / (dataset + ".jsonl")).write_text(
+                    "".join(json.dumps(r) + "\n" for r in rows)
+                )
+        else:
+            copy("cards/repair.md", out, "README.md")
+            data = read("repairs")
+            for split in ["train", "validation", "test"]:
+                (out / (split + ".jsonl")).write_text(
+                    "".join(json.dumps(r) + "\n" for r in data if r["split"] == split)
+                )
+        (out / "SHA256SUMS").write_text(manifest(out))
+        print(out)
+
+
+def manifest(folder):
+    return "".join(
+        hashlib.sha256(p.read_bytes()).hexdigest()
+        + "  "
+        + str(p.relative_to(folder))
+        + "\n"
+        for p in sorted(folder.rglob("*"))
+        if p.is_file() and p.name != "SHA256SUMS"
+    )
+
+
+def publish(name):
+    from huggingface_hub import HfApi
+
+    api = HfApi()
+    if name == "collection":
+        col = api.create_collection(
+            "O11y-1",
+            namespace="erayack",
+            exists_ok=True,
+            description="Independent executable observability evaluations and repair fixtures.",
+        )
+        for item in [EVAL, REPAIR, SPACE]:
+            api.add_collection_item(
+                col.slug,
+                "erayack/" + item,
+                "space" if item == SPACE else "dataset",
+                exists_ok=True,
+            )
+        return
+    folder = Path("static-space") if name == SPACE else ROOT / name
+    if manifest(folder) != (folder / "SHA256SUMS").read_text():
+        raise ValueError("Staged files changed")
+    if name == MAC:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / MAC
+            shutil.copytree(folder, target)
+            for cmd in [
+                ["git", "init", "-b", "main"],
+                ["git", "add", "."],
+                ["git", "commit", "-m", "Release O11y-1 Mac"],
+                [
+                    "gh",
+                    "repo",
+                    "create",
+                    "erayack/" + MAC,
+                    "--public",
+                    "--source=.",
+                    "--push",
+                ],
+            ]:
+                subprocess.run(cmd, cwd=target, check=True)
+        return
+    kind = "space" if name == SPACE else "dataset"
+    repo = "erayack/" + name
+    api.create_repo(
+        repo,
+        repo_type=kind,
+        space_sdk="static" if kind == "space" else None,
+        exist_ok=False,
+    )
+    api.upload_folder(repo_id=repo, repo_type=kind, folder_path=str(folder))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--publish-public", choices=PUBLIC + ["collection"])
+    p.add_argument("--report", action="store_true")
+    a = p.parse_args()
+    if a.publish_public:
+        publish(a.publish_public)
+    elif a.report:
+        report()
+    else:
+        stage()

@@ -1,0 +1,14 @@
+**
+!requirements.txt
+!main.go
+!go.*
+!api.py
+!lab.py
+!apps/
+!apps/web/
+!apps/web/package*.json
+!apps/web/index.html
+!apps/web/main.tsx
+!apps/web/style.css
+!datasets/*.jsonl
+!artifacts/*.jsonl
