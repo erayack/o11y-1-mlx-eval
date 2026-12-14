@@ -32,4 +32,4 @@ Open [localhost:18762](http://127.0.0.1:18762).
 
 ## Licensing
 
-Original source code: [Apache-2.0](LICENSE). The synthetic datasets in `datasets/` are by Eray Acigoz and licensed under [CC BY 4.0](datasets/LICENSE). Credit the creator, link the source and license, and indicate changes. The licenses do not cover third-party models or grant rights to Grafana trademarks. Bundled dependencies retain their [own terms](THIRD_PARTY_NOTICES.txt).
+Original source code: [Apache-2.0](LICENSE). The synthetic datasets in `datasets/` are by Eray Acikgoz and licensed under [CC BY 4.0](datasets/LICENSE). Credit the creator, link the source and license, and indicate changes. The licenses do not cover third-party models or grant rights to Grafana trademarks. Bundled dependencies retain their [own terms](THIRD_PARTY_NOTICES.txt).

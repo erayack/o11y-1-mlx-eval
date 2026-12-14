@@ -845,7 +845,7 @@ function App() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Eray Acigoz
+              Eray Acikgoz
             </a>
           </span>
         </footer>

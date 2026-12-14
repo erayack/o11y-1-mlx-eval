@@ -14,7 +14,7 @@ configs:
 ---
 # PromQL Repair 10K
 
-v0.2.0 · Synthetic data by [Eray Acigoz](https://huggingface.co/erayack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author, link this dataset and the license, and indicate changes. This update clarifies the evaluation protocol; all 10,000 examples are unchanged.
+v0.2.0 · Synthetic data by [Eray Acikgoz](https://huggingface.co/erayack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author, link this dataset and the license, and indicate changes. This update clarifies the evaluation protocol; all 10,000 examples are unchanged.
 
 This dataset complements [O11y-1 Eval](https://huggingface.co/datasets/erayack/O11y-1-Eval) for engineers testing PromQL repair in observability workflows. The examples come from deterministic templates, not [Grafana Labs’ O11y-1 Flash](https://huggingface.co/grafanalabs/o11y-1-flash).
 

@@ -17,7 +17,7 @@ try {
     await page.locator(".plot svg").waitFor();
     const author = page
       .locator("footer")
-      .getByRole("link", { name: "Eray Acigoz", exact: true });
+      .getByRole("link", { name: "Eray Acikgoz", exact: true });
     await author.waitFor();
     assert.equal(
       await author.getAttribute("href"),
@@ -25,7 +25,7 @@ try {
     );
     assert.equal(
       await page.locator("footer").innerText(),
-      "Independent evaluation by Eray Acigoz",
+      "Independent evaluation by Eray Acikgoz",
     );
     await page.screenshot({ path: `../../logs/lab-${width}.png` });
     await click("PromQL Playground");

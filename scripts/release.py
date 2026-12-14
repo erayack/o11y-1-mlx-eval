@@ -55,6 +55,7 @@ EXTRA = [
     "scripts/histogram_probe.py",
     "docs/querydoctor.md",
     "CITATION.cff",
+    ".mailmap",
     "docs/benchmarking.md",
     "docs/development.md",
     "requirements/mac.txt",

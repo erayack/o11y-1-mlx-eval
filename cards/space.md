@@ -19,7 +19,7 @@ short_description: Explore O11y-1 Flash PromQL results on Apple Silicon.
 ---
 # O11y-1 Lab
 
-[v0.2.0 · Evaluation Integrity](https://github.com/erayack/o11y-1-mlx-eval/releases/tag/v0.2.0) · Original code: Apache-2.0. Synthetic datasets by Eray Acigoz: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party dependencies retain their own licenses.
+[v0.2.0 · Evaluation Integrity](https://github.com/erayack/o11y-1-mlx-eval/releases/tag/v0.2.0) · Original code: Apache-2.0. Synthetic datasets by Eray Acikgoz: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party dependencies retain their own licenses.
 
 This independent evaluation of [Grafana Labs’ O11y-1 Flash](https://huggingface.co/grafanalabs/o11y-1-flash) uses [manojm321’s 4-bit MLX conversion](https://huggingface.co/manojm321/o11y-1-flash-4bit-mlx) on an Apple M4 Pro with 24 GiB of unified memory. It does not measure the original BF16 checkpoint, and it is not Grafana’s o11y-bench. No affiliation with Grafana Labs.
 

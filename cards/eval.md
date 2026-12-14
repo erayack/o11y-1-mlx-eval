@@ -19,7 +19,7 @@ configs:
 ---
 # O11y-1 Eval
 
-v0.2.0 · Synthetic data by [Eray Acigoz](https://huggingface.co/erayack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author, link this dataset and the license, and indicate changes. This release replaces the incident cases only.
+v0.2.0 · Synthetic data by [Eray Acikgoz](https://huggingface.co/erayack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author, link this dataset and the license, and indicate changes. This release replaces the incident cases only.
 
 550 synthetic tasks for evaluating observability models such as [Grafana Labs’ O11y-1 Flash](https://huggingface.co/grafanalabs/o11y-1-flash). This independent dataset is not Grafana’s [o11y-bench](https://github.com/grafana/o11y-bench) and contains no production or model-generated telemetry.
 
