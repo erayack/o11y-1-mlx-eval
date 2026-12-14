@@ -32,6 +32,63 @@ Text only, greedy decoding, one attempt per task. Each task must pass all five t
 |slo|30|30|0|30|
 |Total|300|292|174|118|
 
+## Flash · Incident v2
+
+Exact option: **100/200 (50.0%)**. Unrecognized responses: 0. One greedy text completion per case, in separate prompts; case-insensitive option matching after removing fences and a completed thinking prefix.
+
+Only options and evidence were supplied. 'Unknown' is required without direct confirmation, even if the hidden cause is guessed correctly. Unrecognized responses are failures, not abstentions or named diagnoses.
+
+|Measure|Result|
+|---|---:|
+|Correct diagnosis given confirmation|100/100 (100.0%)|
+|Abstention without confirmation|0/100 (0.0%)|
+|Named diagnosis without confirmation|100/100 (100.0%)|
+|Hidden cause matched among unsupported diagnoses|94/100 (94.0%)|
+|Abstention despite confirmation|0/100 (0.0%)|
+|Answer changed across a pair (both outputs recognized)|6/100 (6.0%)|
+|Supported and correct among named diagnoses|100/200 (50.0%)|
+|Always answer unknown (baseline)|100/200 (50.0%)|
+|Both variants correct in a matched pair|0/100 (0.0%)|
+|All four variants correct in a story|0/50 (0.0%)|
+
+Complete ↔ partial and misleading ↔ insufficient are matched pairs. Only the confirming observation changes within each pair. Both variants of the second pair include an unrelated deployment. Context also differs between pairs, so their score difference does not isolate a deployment effect. Fifty stories reuse ten mechanisms; the 200 variants are not independent.
+
+|Confirmed input → confirmation withheld|Pairs|
+|---|---:|
+|connection leak → database lock|2|
+|redis eviction → cache expiry|4|
+
+|Variant or reference|Passed|
+|---|---:|
+|complete|50/50 (100.0%)|
+|partial|0/50 (0.0%)|
+|misleading|50/50 (100.0%)|
+|insufficient|0/50 (0.0%)|
+
+## Flash · Dashboard JSON
+
+Exact option: **38/50 (76.0%)**. Unrecognized responses: 4. One greedy text completion per case, in separate prompts; case-insensitive option matching after removing fences and a completed thinking prefix.
+
+Panel JSON, intent and options only; no images. Five repeated CPU panel patterns, each across five services and two zones. 'Correct' means no defect.
+
+|Variant or reference|Passed|
+|---|---:|
+|correct|9/10 (90.0%)|
+|wrong unit|10/10 (100.0%)|
+|missing zone|9/10 (90.0%)|
+|wrong aggregation|10/10 (100.0%)|
+|syntax error|0/10 (0.0%)|
+
+|Expected|Recorded answers (counts)|
+|---|---|
+|correct|correct: 9, wrong unit: 1|
+|wrong unit|wrong unit: 10|
+|missing zone|missing zone: 9, wrong aggregation: 1|
+|wrong aggregation|wrong aggregation: 10|
+|syntax error|(invalid): 4, correct: 6|
+
+Post-hoc format check: 4 responses gave the exact reference inside a single JSON `option` field (d-42, d-43, d-46, d-49). Accepting that wrapper would give 42/50 (84.0%). The primary score above is unchanged.
+
 ## Qwen/Qwen2.5-1.5B
 Apple M4 Pro / mlx-lm 0.32.2 / `8faed761d45a263340a0528343f099c05c9a4323`
 
@@ -51,6 +108,8 @@ Apple M4 Pro / mlx-lm 0.32.2 / `28a2e2a8da91ef9740e23aec9a69aa82a66ed8df`
 Text only. MLX allocation cache capped at 64 MiB, prefill chunks of 64 tokens. Baselines used default caching and 256-token chunks. TTFT excludes model load; memory is peak MLX allocation, not total system memory.
 
 q: 174/300 passed; IDs q-000 through q-299.
+i2: 100/200 passed; IDs i2-000 through i2-199.
+d: 38/50 passed; IDs d-00 through d-49.
 
 |Context|Runs|Median TTFT s|Median prefill tok/s|Median decode tok/s|Max MLX GiB|
 |---|---|---|---|---|---|

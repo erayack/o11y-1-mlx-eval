@@ -20,7 +20,7 @@ COPY --from=engine /build/worker ./
 COPY --from=web /web/dist apps/web/dist
 COPY datasets/ datasets/
 COPY artifacts/ artifacts/
-COPY lab/__init__.py lab/api.py lab/fixtures.py ./lab/
+COPY lab/__init__.py lab/api.py lab/audit.py lab/fixtures.py ./lab/
 USER 1000:1000
 EXPOSE 7860
 CMD ["uvicorn","lab.api:app","--host","0.0.0.0","--port","7860","--limit-concurrency","20","--no-access-log"]

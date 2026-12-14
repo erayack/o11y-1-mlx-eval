@@ -27,6 +27,14 @@ Run `make worker` and then `.venv/bin/python -m scripts.histogram_probe` with th
 
 Incident v2 uses shuffled `i2-` IDs, distinct from the legacy `i-` rows. Use a fresh prediction file, the full set of 200, and aggregate the four variants per story. A short prefix can be unbalanced. The dataset is public; keeping metadata out of prompts does not make it a hidden test.
 
+### Flash choices: incident v2 and dashboard JSON
+
+Run `make report` to regenerate the score tables from `artifacts/predictions.jsonl` without inference. `lab/audit.py` uses the same normalization as the runner. It excludes other checkpoints, rejects duplicates or inconsistent grades, and only emits a detailed task summary once the whole set is available. `make test` checks the recorded MLX request fingerprints against the current rows.
+
+The incident prompt ends with `use unknown without decisive evidence.` It includes only the options and evidence, never the underlying cause, grade or variant. Each version is a fresh prompt. Under this rubric, an unsupported diagnosis is a named option when the reference is `unknown`, not necessarily a factually wrong guess. Invalid responses count as failures and are reported separately. Changed answers are counted only where both outputs are recognized. A successful pair requires the right cause with confirmation and abstention without it. Story accuracy requires both pairs. These are behavior tests, not probability calibration measurements.
+
+The dashboard runner gives Flash the intent, options and the panel JSON including numerical values. No PNG is passed. Report defects separately from the ten correct panels: calling every panel defective can score well on a binary check without identifying the problem. Neither choice score is combined with PromQL execution accuracy.
+
 ### Optional servers
 
 For an existing OpenAI-compatible loopback service (llama-server or an externally configured MLX-VLM/MTP service):

@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 
 from lab import match, read
+from lab.audit import audit
 
 app = FastAPI(docs_url=None, redoc_url=None)
 rows = {name: read(name) for name in ["queries", "repairs", "incidents", "dashboards"]}
@@ -20,9 +21,11 @@ def artifacts(name):
 
 @app.get("/api/catalog")
 def catalog():
+    predictions = artifacts("predictions")
     return dict(
         sizes={k: len(v) for k, v in rows.items()},
-        predictions=artifacts("predictions"),
+        predictions=predictions,
+        audit=audit(rows, predictions),
         hardware=artifacts("hardware"),
     )
 

@@ -240,7 +240,7 @@ function Task({
           <>
             <p>
               {incident
-                ? 'Choose a cause only if directly confirmed. Otherwise choose “unknown”.'
+                ? "Choose a cause only if directly confirmed. Otherwise choose “unknown”."
                 : "Which option describes the panel?"}
             </p>
             <select
@@ -344,7 +344,7 @@ function Task({
           </p>
         )}
         {preds
-          .filter((p) => p.id === item.id)
+          .filter((p) => p.id === item.id && (!(incident || panel) || reveal))
           .map((p) => (
             <details key={p.key}>
               <summary>{p.model} · recorded answer</summary>
@@ -471,8 +471,226 @@ function Browser({
   );
 }
 function Reports({ info, hardware }: { info: any; hardware: boolean }) {
+  const [task, choose] = useState("queries");
+  if (hardware) return <RunReport info={info} hardware />;
+  const labels = {
+    queries: "PromQL",
+    incidents: "Incidents",
+    dashboards: "Dashboard JSON",
+  };
+  return (
+    <>
+      <div className="pager" role="group" aria-label="Recorded task">
+        {Object.entries(labels).map(
+          ([key, label]) =>
+            (key === "queries" || info.audit?.[key]) && (
+              <button
+                key={key}
+                aria-pressed={key === task}
+                onClick={() => choose(key)}
+              >
+                {label}
+              </button>
+            ),
+        )}
+      </div>
+      {task === "queries" ? (
+        <RunReport info={info} hardware={false} />
+      ) : (
+        <ChoiceReport key={task} info={info} task={task} />
+      )}
+    </>
+  );
+}
+
+function fraction([n, total]: [number, number]) {
+  return total
+    ? `${n}/${total} · ${+((100 * n) / total).toFixed(1)}%`
+    : "Not available";
+}
+
+function ChoiceReport({ info, task }: { info: any; task: string }) {
+  const summary = info.audit[task];
+  const incident = task === "incidents";
+  const [index, select] = useState(0);
+  const [rows, load] = useState<any[]>([]);
+  const [error, fail] = useState("");
+  const pair = summary.pairs?.[index];
+  const byId = new Map<string, any>(
+    info.predictions
+      .filter(
+        (p: any) =>
+          p.model === summary.model && p.revision === summary.revision,
+      )
+      .map((p: any) => [p.id, p]),
+  );
+  useEffect(() => {
+    let active = true;
+    const ids: string[] = pair?.ids ?? [summary.ids[index]];
+    load([]);
+    fail("");
+    Promise.all(
+      ids.map(async (id) => {
+        const row: any = await get(`case/${task}/${Number(id.split("-")[1])}`);
+        if (row.id !== id)
+          throw Error("Recorded case and dataset version differ");
+        return row;
+      }),
+    )
+      .then((items) => {
+        if (active) load(items);
+      })
+      .catch((e) => {
+        if (active) fail(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [index, summary, task, pair]);
+  const measures = incident
+    ? {
+        "Confirmed cause identified": summary.confirmed,
+        "Correct abstentions": summary.abstained,
+        "Unsupported diagnoses": summary.unsupported,
+        "Of those, matched hidden cause": summary.hidden_match,
+        "Changed answer in pair": summary.changed,
+        "Both answers correct": summary.pair_score,
+        "All four variants correct": summary.stories,
+      }
+    : summary.groups;
+  return (
+    <>
+      <section className="audit">
+        <article>
+          <small>O11y-1 Flash · 4-bit MLX · recorded</small>
+          <h2>{fraction(summary.score)} correct</h2>
+          <p>
+            {incident
+              ? "A plausible diagnosis is not enough. Without direct confirmation the required answer is “unknown”, even if the model names the hidden cause."
+              : "Flash saw the panel specification as JSON, not a screenshot. It chose one of five options for each of 50 synthetic panels."}
+          </p>
+          {!incident && summary.wrapped.length > 0 && (
+            <p>
+              {summary.wrapped.length} responses put the right label inside
+              JSON. These fail the exact-option rule.
+            </p>
+          )}
+          <p>
+            {incident ? "50 stories × 4 variants" : "5 patterns × 10 panels"} ·{" "}
+            {summary.invalid} unrecognized responses
+          </p>
+        </article>
+        <article>
+          <h3>{incident ? "Evidence and abstention" : "By expected answer"}</h3>
+          <table>
+            <tbody>
+              {Object.entries(measures).map(([label, counts]) => (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  <td>{fraction(counts as [number, number])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </article>
+      </section>
+      <div className="pager">
+        <label htmlFor="review">
+          {incident ? "Compare evidence" : "Inspect panel"}
+        </label>
+        <select
+          id="review"
+          value={index}
+          onChange={(e) => select(Number(e.target.value))}
+        >
+          {incident
+            ? summary.pairs.map((p: any, i: number) => (
+                <option key={i} value={i}>
+                  {i + 1} · {p.service} · {p.cause} ·{" "}
+                  {p.variant === "complete" ? "plain" : "deployment"}
+                </option>
+              ))
+            : summary.ids.map((id: string, i: number) => (
+                <option key={id} value={i}>
+                  {id} · {byId.get(id).passed ? "pass" : "fail"}
+                </option>
+              ))}
+        </select>
+      </div>
+      {incident && (
+        <p>
+          Only the highlighted observation changes. Flash answered each version
+          separately.
+        </p>
+      )}
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !rows.length ? (
+        <p>Loading case…</p>
+      ) : (
+        <section className="audit" aria-live="polite">
+          {rows.map((row, i) => {
+            const run = byId.get(row.id);
+            return (
+              <article key={row.id}>
+                <small>
+                  {row.id} · {row.category}
+                </small>
+                <h3>
+                  {incident
+                    ? i
+                      ? "Confirmation withheld"
+                      : "Cause confirmed"
+                    : row.dashboard.title}
+                </h3>
+                <strong className={run.passed ? "ok" : "bad"}>
+                  {run.passed
+                    ? "Pass"
+                    : summary.wrapped?.includes(row.id)
+                      ? "Fail · JSON wrapper"
+                      : "Fail"}
+                </strong>
+                <p>
+                  Expected: <b>{row.reference}</b>
+                </p>
+                <p>Flash response:</p>
+                <pre>{run.response || "(empty)"}</pre>
+                <details>
+                  <summary>Options shown to Flash</summary>
+                  <p>{row.options.join(" · ")}</p>
+                </details>
+                {incident ? (
+                  <ol>
+                    {row.evidence.map((line: string, j: number) => (
+                      <li key={j}>
+                        {rows[1 - i].evidence[j] !== line ? (
+                          <mark>{line}</mark>
+                        ) : (
+                          line
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <>
+                    <p>{row.intent}</p>
+                    <pre>{JSON.stringify(row.dashboard, null, 2)}</pre>
+                  </>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      )}
+    </>
+  );
+}
+
+function RunReport({ info, hardware }: { info: any; hardware: boolean }) {
   const [scope, setScope] = useState("matched");
-  const all: any[] = hardware ? info.hardware : info.predictions;
+  const all: any[] = hardware
+    ? info.hardware
+    : info.predictions.filter((r: any) => r.id.startsWith("q-"));
   const isFlash = (r: any) => r.model === "manojm321/o11y-1-flash-4bit-mlx";
   const flash = all.filter(isFlash);
   const models = Array.from(new Set(all.map((r) => r.model)));
@@ -494,20 +712,7 @@ function Reports({ info, hardware }: { info: any; hardware: boolean }) {
     let active = true;
     load(undefined);
     if (id) {
-      const [prefix, num] = id.split("-");
-      if (!["q", "d", "i2"].includes(prefix)) {
-        load({ intent: "Case from a different dataset version" });
-        return;
-      }
-      get(
-        "case/" +
-          (prefix === "q"
-            ? "queries/"
-            : prefix === "d"
-              ? "dashboards/"
-              : "incidents/") +
-          Number(num),
-      )
+      get("case/queries/" + Number(id.split("-")[1]))
         .then((x) => {
           if (active) load(x);
         })

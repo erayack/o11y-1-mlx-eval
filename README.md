@@ -1,18 +1,22 @@
 # O11y-1 MLX Eval
 
-**v0.2.0 · Evaluation Integrity** — [Release notes](https://github.com/erayack/o11y-1-mlx-eval/releases/tag/v0.2.0) · [Hugging Face collection](https://huggingface.co/collections/erayack/o11y-1-6b1fe485d20745b6c736bf2b)
+**v0.3.0 · Evidence and abstention** — [Recorded results](REPORT.md) · [Hugging Face collection](https://huggingface.co/collections/erayack/o11y-1-6b1fe485d20745b6c736bf2b)
 
-Run PromQL against synthetic telemetry and compare the results with recorded answers from [O11y-1 Flash (4-bit MLX)](https://huggingface.co/manojm321/o11y-1-flash-4bit-mlx). No model download is needed to explore the lab.
+Compare recorded answers from [O11y-1 Flash (4-bit MLX)](https://huggingface.co/manojm321/o11y-1-flash-4bit-mlx) with executable PromQL fixtures, paired incident evidence and dashboard specifications. No model download is needed to explore the lab.
+
+**Flash identified all 100 confirmed causes, but never abstained when confirmation was withheld.** In those 100 matched cases it still named the hidden cause 94 times. The six changed answers were different diagnoses, not `unknown`. None of the 100 pairs passed both sides. This tests compliance with a direct-confirmation rule on public templates, not whether real incidents are inherently unknowable.
 
 **292 of 300 queries ran. Only 174 matched the expected results across all five fixtures.** These are ten repeated task templates, not Grafana’s official benchmark.
 
 [Open the live lab](https://huggingface.co/spaces/erayack/O11y-1-Lab) · [Read the results](REPORT.md) · [Inspect the failures](artifacts/flash-notes.md)
 
+**Dashboard JSON: 38/50 exact answers.** On ten malformed panels Flash labeled six correct and returned four correct labels inside JSON rather than the requested bare option. Accepting those wrappers in a separate post-hoc check would give 42/50. No screenshots were supplied.
+
 ## What the tests caught
 
 - **PromQL:** 118 expressions ran but disagreed with the reference. One returned an error fraction instead of an SLO burn rate, understating the result by a factor of 1,000.
 - **Query repair:** a small adapter fixed two Flash queries and broke 84. [Why we did not ship it](docs/querydoctor.md).
-- **Incident diagnosis:** the original tasks leaked when to abstain through line counts and timestamps. [Incident v2](cards/eval.md) pairs confirmations with equally long, inconclusive observations. This is a dataset correction, not a new model score.
+- **Incident diagnosis:** the original tasks leaked when to abstain through line counts and timestamps. [Incident v2](cards/eval.md) pairs confirmations with equally long, inconclusive observations. Model Arena shows each pair side by side, with the changed observation highlighted.
 
 [Run the percentile sensitivity check](docs/benchmarking.md#checks-without-model-inference) · [Cite the toolkit](CITATION.cff)
 

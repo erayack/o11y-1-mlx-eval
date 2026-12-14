@@ -4,6 +4,7 @@
 !go.*
 !lab/__init__.py
 !lab/api.py
+!lab/audit.py
 !lab/fixtures.py
 !apps/
 !apps/web/

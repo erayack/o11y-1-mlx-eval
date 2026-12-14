@@ -71,6 +71,43 @@ try {
       await click("Shared cases (30)");
       assert.equal(await cases.count(), 30);
     }
+    if (process.env.REQUIRE_AUDIT) {
+      await click("Incidents");
+      const pairs = page.getByLabel("Compare evidence");
+      assert.equal(await pairs.locator("option").count(), 100);
+      await visible("Confirmation withheld");
+      const marks = page.locator(".audit mark");
+      assert.equal(await marks.count(), 2);
+      const lines = await marks.allTextContents();
+      assert.notEqual(lines[0], lines[1]);
+      const initial = await page.locator(".audit ol").first().innerText();
+      await pairs.selectOption("99");
+      await page.waitForFunction((before) => {
+        const list = document.querySelector(".audit ol");
+        return list && list.innerText !== before;
+      }, initial);
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await click("Dashboard JSON");
+      const panels = page.getByLabel("Inspect panel");
+      assert.equal(await panels.locator("option").count(), 50);
+      await panels.selectOption("49");
+      await visible("d-49 · panel audit");
+      await page.locator(".audit pre").filter({ hasText: '"expr"' }).waitFor();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await click("PromQL");
+      assert.equal(
+        await page.locator('select[aria-label="Recorded case"] option').count(),
+        30,
+      );
+    }
     await click("Hardware Explorer");
     await page.locator("tbody").first().waitFor();
     if (process.env.REQUIRE_FLASH) {

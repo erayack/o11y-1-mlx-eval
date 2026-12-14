@@ -29,6 +29,8 @@ make browser       # or set CHROME=/absolute/path/to/chrome
 make release-dry-run
 ```
 
+Set `REQUIRE_AUDIT=1 REQUIRE_FLASH=1` when running the browser smoke test against a full release. In addition to the PromQL and hardware checks, this exercises the incident comparison, both ends of the 100-pair selector, and the 50 JSON cases on desktop and mobile. Static and local catalogs derive their choice metrics from the same scorer in `lab/audit.py`.
+
 Generation uses fixed enumeration and per-story random seeds. `main.go` supplies 90 minutes of minute samples, 5 services × 4 pods, using Prometheus Go v0.302.1. Worlds: normal, one pod index resetting per service, periodic lost scrapes, burst, absent pod index 3. Evaluate 01:25–01:30 UTC on 1970-01-01. No subqueries. Each API request gets a fresh worker; two workers maximum, 768-byte expression limit, 100k samples per evaluation, one-second evaluation timeout and three-second parent deadline. `GOMEMLIMIT` is a soft bound, not an OS sandbox.
 
 See [evaluation](../cards/eval.md) and [repair](../cards/repair.md) for prompts, splits and limitations. Repairs use template edits, then parser canonicalization and executable rejection tests, not general AST rewriting. 50 incident stories reuse ten causal mechanisms; partial evidence may strongly suggest a cause without satisfying the direct-confirmation rubric. Panel JSON is a simplified specification. Neither the data nor the scores demonstrate production reliability.

@@ -14,12 +14,10 @@ from pathlib import Path
 import psutil
 
 from lab import SCHEMA, Worker, match, read
+from lab.audit import FLASH, expression
 
 MODELS = {
-    "flash": (
-        "manojm321/o11y-1-flash-4bit-mlx",
-        "28a2e2a8da91ef9740e23aec9a69aa82a66ed8df",
-    ),
+    "flash": FLASH,
     "base": ("Qwen/Qwen2.5-1.5B", "8faed761d45a263340a0528343f099c05c9a4323"),
     "small": (
         "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
@@ -171,11 +169,6 @@ def prompt(row):
         + " "
         + json.dumps(row["dashboard"])
     )
-
-
-def expression(text):
-    s = text.split("</think>")[-1].strip()
-    return re.sub(r"^```(?:promql)?\s*|\s*```$", "", s, flags=re.I).strip()
 
 
 def score(row, text, worker):

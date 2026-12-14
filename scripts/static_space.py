@@ -4,6 +4,7 @@ import gzip, json, os, shutil, subprocess, tempfile
 from pathlib import Path
 from scripts.release import ROOT, SPACE, manifest, records
 from lab import read
+from lab.audit import audit
 
 src = ROOT / SPACE
 assert manifest(src) == (src / "SHA256SUMS").read_text()
@@ -46,19 +47,24 @@ card = (
 folder = out / "data"
 folder.mkdir()
 sizes = {}
+choice_rows = {}
 for name in ["queries", "repairs", "incidents", "dashboards"]:
     rows = read(name)
     sizes[name] = len(rows)
+    if name in ("incidents", "dashboards"):
+        choice_rows[name] = rows
     for i in range(0, len(rows), 100):
         (folder / f"{name}-{i // 100}.json").write_text(
             json.dumps(rows[i : i + 100], separators=(",", ":"))
         )
+predictions = records("predictions")
 (folder / "catalog.json").write_text(
     json.dumps(
         dict(
             sizes=sizes,
             hardware=records("hardware"),
-            predictions=records("predictions"),
+            predictions=predictions,
+            audit=audit(choice_rows, predictions),
         )
     )
 )

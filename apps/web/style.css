@@ -595,6 +595,27 @@ footer {
   border-color: var(--ds-accent);
   color: var(--ds-accent);
 }
+.audit th {
+  text-align: left;
+  white-space: normal;
+}
+.audit li {
+  overflow-wrap: anywhere;
+}
+.audit mark {
+  color: var(--ds-heading);
+  background: var(--ds-accent-wash);
+  box-shadow: 0 0 0 2px var(--ds-accent-wash);
+}
+.audit + .pager {
+  margin-top: var(--ds-space-5);
+}
+.pager label {
+  margin: 0;
+}
+.pager select {
+  max-width: 100%;
+}
 .reports article:nth-child(3) {
   grid-column: 1/-1;
   border-top: var(--rule);

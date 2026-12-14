@@ -1,13 +1,14 @@
 import base64
+import hashlib
 import io
+import json
 import unittest
 from collections import Counter
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from lab import api
-from lab import CATS, Worker, match, queries, read, repairs
+from lab import CATS, Worker, api, match, queries, read, repairs
 from lab.scenarios import dashboards, incidents
 
 
@@ -49,7 +50,7 @@ class Lab(unittest.TestCase):
         rows = api.rows
         self.assertEqual(
             {k: len(v) for k, v in rows.items()},
-            dict(queries=300, incidents=200, dashboards=50, repairs=10000),
+            {"queries": 300, "incidents": 200, "dashboards": 50, "repairs": 10000},
         )
         self.assertEqual(
             len({r["id"] for group in rows.values() for r in group}), 10550
@@ -71,7 +72,7 @@ class Lab(unittest.TestCase):
             Image.open(io.BytesIO(base64.b64decode(r["png"]))).verify()
 
     def test_artifacts(self):
-        from lab.run import score
+        from lab.run import MODELS, score
 
         tasks = {r["id"]: r for group in api.rows.values() for r in group}
         seen = set()
@@ -81,6 +82,23 @@ class Lab(unittest.TestCase):
             seen.add(identity)
             task = tasks[r["id"]]
             self.assertEqual(task["category"], r["category"])
+            if (r["model"], r["revision"]) == MODELS["flash"] and r[
+                "runtime"
+            ].startswith("mlx-lm "):
+                fields = (
+                    "model",
+                    "revision",
+                    "hardware",
+                    "runtime",
+                    "cache_mib",
+                    "prefill_step",
+                )
+                # Bind the response to the exact dataset row, not just the ID and grade.
+                payload = [{key: r[key] for key in fields}, task, 1]
+                fingerprint = hashlib.sha256(
+                    json.dumps(payload, sort_keys=True).encode()
+                )
+                self.assertEqual(r["key"], fingerprint.hexdigest(), r["id"])
             grade = score(task, r["response"], self.w)
             self.assertEqual(r["passed"], grade["passed"])
             self.assertEqual(r.get("valid"), grade.get("valid"))

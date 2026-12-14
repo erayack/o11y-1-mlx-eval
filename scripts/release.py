@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from lab import read
+from lab.audit import audit
 
 ROOT = Path("release")
 SPACE = "O11y-1-Lab"
@@ -22,6 +23,7 @@ COMMON = [
     "THIRD_PARTY_NOTICES.txt",
     "lab/__init__.py",
     "lab/api.py",
+    "lab/audit.py",
     "lab/fixtures.py",
     "go.mod",
     "go.sum",
@@ -51,6 +53,7 @@ EXTRA = [
     "tests/__init__.py",
     "tests/test_lab.py",
     "tests/test_incidents.py",
+    "tests/test_audit.py",
     "tests/test_promql_contrasts.py",
     "scripts/histogram_probe.py",
     "docs/querydoctor.md",
@@ -77,6 +80,83 @@ EXTRA = [
 def records(name):
     p = Path("artifacts") / (name + ".jsonl")
     return [json.loads(l) for l in p.read_text().splitlines()] if p.exists() else []
+
+
+def choice_report(results):
+    def rate(counts):
+        n, total = counts
+        return f"{n}/{total} ({100 * n / total:.1f}%)" if total else "n/a"
+
+    lines = []
+    for name, title in [("incidents", "Incident v2"), ("dashboards", "Dashboard JSON")]:
+        if name not in results:
+            continue
+        s = results[name]
+        lines += [
+            f"## Flash · {title}",
+            "",
+            (
+                f"Exact option: **{rate(s['score'])}**. Unrecognized responses: {s['invalid']}. "
+                "One greedy text completion per case, in separate prompts; case-insensitive option matching after removing fences and a completed thinking prefix."
+            ),
+            "",
+        ]
+        if name == "incidents":
+            lines += [
+                "Only options and evidence were supplied. 'Unknown' is required without direct confirmation, even if the hidden cause is guessed correctly. Unrecognized responses are failures, not abstentions or named diagnoses.",
+                "",
+                "|Measure|Result|",
+                "|---|---:|",
+            ]
+            for label, key in [
+                ("Correct diagnosis given confirmation", "confirmed"),
+                ("Abstention without confirmation", "abstained"),
+                ("Named diagnosis without confirmation", "unsupported"),
+                ("Hidden cause matched among unsupported diagnoses", "hidden_match"),
+                ("Abstention despite confirmation", "over_abstained"),
+                ("Answer changed across a pair (both outputs recognized)", "changed"),
+                ("Supported and correct among named diagnoses", "selective"),
+                ("Always answer unknown (baseline)", "always_unknown"),
+                ("Both variants correct in a matched pair", "pair_score"),
+                ("All four variants correct in a story", "stories"),
+            ]:
+                lines.append(f"|{label}|{rate(s[key])}|")
+            lines += [
+                "",
+                "Complete ↔ partial and misleading ↔ insufficient are matched pairs. Only the confirming observation changes within each pair. Both variants of the second pair include an unrelated deployment. Context also differs between pairs, so their score difference does not isolate a deployment effect. Fifty stories reuse ten mechanisms; the 200 variants are not independent.",
+                "",
+            ]
+            if s["switches"]:
+                lines += [
+                    "|Confirmed input → confirmation withheld|Pairs|",
+                    "|---|---:|",
+                ]
+                lines.extend(f"|{change}|{n}|" for change, n in s["switches"].items())
+                lines.append("")
+        else:
+            lines += [
+                "Panel JSON, intent and options only; no images. Five repeated CPU panel patterns, each across five services and two zones. 'Correct' means no defect.",
+                "",
+            ]
+        lines += ["|Variant or reference|Passed|", "|---|---:|"]
+        lines.extend(f"|{k}|{rate(v)}|" for k, v in s["groups"].items())
+        if name == "dashboards":
+            lines += ["", "|Expected|Recorded answers (counts)|", "|---|---|"]
+            for label, counts in s["confusion"].items():
+                detail = ", ".join(
+                    f"{option}: {n}" for option, n in sorted(counts.items())
+                )
+                lines.append(f"|{label}|{detail}|")
+            if s["wrapped"]:
+                n, total = s["score"]
+                extra = len(s["wrapped"])
+                ids = ", ".join(s["wrapped"])
+                lines += [
+                    "",
+                    f"Post-hoc format check: {extra} responses gave the exact reference inside a single JSON `option` field ({ids}). Accepting that wrapper would give {rate([n + extra, total])}. The primary score above is unchanged.",
+                ]
+        lines.append("")
+    return lines
 
 
 def report():
@@ -142,6 +222,8 @@ def report():
             passed = sum(x["passed"] for x in group)
             lines.append(f"|{category}|{len(group)}|{valid}|{passed}|{valid - passed}|")
         lines.append("")
+    choices = audit({k: read(k) for k in ("incidents", "dashboards")}, pred)
+    lines.extend(choice_report(choices))
     for m in sorted({r["model"] for r in pred + bench}):
         rows = [r for r in pred if r["model"] == m]
         hw = [r for r in bench if r["model"] == m]
@@ -160,7 +242,7 @@ def report():
                     "",
                 ]
             )
-        for kind in ["q", "i", "d"]:
+        for kind in ["q", "i2", "d"]:
             task = [r for r in rows if r["id"].startswith(kind + "-")]
             if task:
                 lines.append(
