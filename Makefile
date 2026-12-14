@@ -11,7 +11,7 @@ PORT ?= 18762
 setup:
 	mkdir -p logs artifacts
 	uv venv --allow-existing --python 3.13
-	uv pip install -r requirements-mac.txt
+	uv pip install -r requirements/mac.txt
 	cd $(WEB) && npm ci
 	$(MAKE) worker web
 worker: main.go go.mod go.sum
@@ -20,32 +20,32 @@ web:
 	cd $(WEB) && ./node_modules/.bin/tsc --noEmit --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx --skipLibCheck --types vite/client main.tsx
 	cd $(WEB) && ./node_modules/.bin/vite build
 doctor:
-	$(PY) models.py doctor
+	$(PY) -m lab.models doctor
 download:
-	$(PY) models.py fetch $(MODEL)
+	$(PY) -m lab.models fetch $(MODEL)
 generate: worker
-	$(PY) lab.py
-	$(PY) scenarios.py
+	$(PY) -m lab
+	$(PY) -m lab.scenarios
 test: worker web
 	$(PY) -m unittest -v
 validate: test
-	$(PY) test_lab.py
+	$(PY) -m tests.test_lab
 browser:
 	cd $(WEB) && LAB_URL=http://127.0.0.1:$(PORT) node smoke.mjs
 evaluate: worker
-	$(PY) models.py run $(MODEL) --limit $(N) --set $(SET)
+	$(PY) -m lab.models run $(MODEL) --limit $(N) --set $(SET)
 benchmark:
-	$(PY) models.py run $(MODEL) --bench
+	$(PY) -m lab.models run $(MODEL) --bench
 serve: worker web
-	.venv/bin/uvicorn api:app --port $(PORT) --host 127.0.0.1 --no-access-log
+	.venv/bin/uvicorn lab.api:app --port $(PORT) --host 127.0.0.1 --no-access-log
 report:
-	$(PY) release.py --report
+	$(PY) -m scripts.release --report
 release-dry-run: validate
-	$(PY) release.py
+	$(PY) -m scripts.release
 	for d in release/*; do (cd "$$d" && shasum -a 256 -c SHA256SUMS --quiet) || exit 1; done
 .PHONY: static-space
 static-space: release-dry-run
-	$(PY) static_space.py
+	$(PY) -m scripts.static_space
 
 docker:
 	docker build -t o11y-lab:local .

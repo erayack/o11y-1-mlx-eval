@@ -6,9 +6,9 @@ from collections import Counter
 from fastapi.testclient import TestClient
 from PIL import Image
 
-import api
+from lab import api
 from lab import CATS, Worker, match, queries, read, repairs
-from scenarios import dashboards, incidents
+from lab.scenarios import dashboards, incidents
 
 
 class Lab(unittest.TestCase):
@@ -71,7 +71,7 @@ class Lab(unittest.TestCase):
             Image.open(io.BytesIO(base64.b64decode(r["png"]))).verify()
 
     def test_artifacts(self):
-        from run import score
+        from lab.run import score
 
         tasks = {r["id"]: r for group in api.rows.values() for r in group}
         seen = set()

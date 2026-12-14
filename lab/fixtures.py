@@ -282,14 +282,3 @@ def repairs(engine):
                 if k == 9
                 else "divergent",
             )
-
-
-if __name__ == "__main__":
-    import sys
-
-    e = Worker()
-    try:
-        for name in sys.argv[1:] or ["queries", "repairs"]:
-            write(name, globals()[name](e))
-    finally:
-        e.close()

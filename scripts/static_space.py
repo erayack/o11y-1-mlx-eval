@@ -2,7 +2,7 @@
 
 import gzip, json, os, shutil, subprocess, tempfile
 from pathlib import Path
-from release import ROOT, SPACE, manifest, records
+from scripts.release import ROOT, SPACE, manifest, records
 from lab import read
 
 src = ROOT / SPACE

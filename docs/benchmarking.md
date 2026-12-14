@@ -1,0 +1,36 @@
+# Running models on Apple Silicon
+
+Run from the repository root after `make setup`. `make doctor` lists cached checkpoints. For a fresh measurement, move the recorded JSONL files out of `artifacts/` first; the runner skips completed requests.
+
+```sh
+make download MODEL=small  # pinned MLX 0.5B Instruct
+make evaluate MODEL=small N=30
+make benchmark MODEL=small
+make download MODEL=flash  # ~15 GiB community 4-bit checkpoint
+make evaluate MODEL=flash N=300  # skips already recorded rows
+make evaluate MODEL=flash SET=incidents N=200
+make evaluate MODEL=flash SET=dashboards N=50  # JSON, not image
+# On 24 GiB start with the contexts that completed on our machine:
+.venv/bin/python -m lab.models run flash --bench --contexts 512,2048,4096,8192
+make report
+```
+
+`base` is the unadapted Qwen2.5-1.5B completion model, not Grafana's Qwen3.8-27B parent. Base uses a completion prefix and stops after a line or fenced block; chat models use their template with thinking disabled where supported. Greedy decoding, 128-token ceiling. We strip surrounding code fences and a completed thinking prefix, not explanatory prose. Each request is independent. Results are keyed by revision, task, runtime and protocol version; repeat commands resume. Re-run with a fresh artifacts directory for a fresh replicate. The first 30 PromQL tasks cover one service only. Do not extrapolate this sample.
+
+MLX benchmarks use 32 generated tokens maximum and repeated synthetic input at 512/2048/4096/8192/16384 tokens, three runs each. One model load per invocation; first request after load and subsequent warm requests are distinguished, not OS cold-cache measurements. Raw JSONL includes load seconds, TTFT, MLX throughput, MLX peak allocation, process high-water RSS, and macOS memory-pressure headroom before/after. Background tasks affect timing. The supervisor stops its child below 12% headroom or 1.5 GiB available; this is a precaution, not a guarantee. Avoid concurrent GPU workloads. Logs and model weights are excluded from releases.
+
+### Optional servers
+
+For an existing OpenAI-compatible loopback service (llama-server or an externally configured MLX-VLM/MTP service):
+
+```sh
+make download MODEL=promql  # AsyncBuilds Q4_K_M GGUF only
+# Separately install llama.cpp and start llama-server -m /path/to/model.gguf --host 127.0.0.1 --port 8080
+export MODEL_REVISION=bdcba0284b8fc5506f993adfb67a6d3c75186311
+.venv/bin/python -m lab.models run promql-gguf --port 8080 --limit 30
+.venv/bin/python -m lab.models probe promql-gguf --port 8080
+```
+
+Use the actual server alias and revision. Probes check one image response and one structured call without executing it. They are smoke checks, not proof of capability. Server runs report total latency, not MLX counters. `make download MODEL=mtp` downloads only the pinned drafter; it is not standalone. Configure speculation on the server, not in this runner. No native MTP, ONNX, or integrated vision inference is claimed. The official GGUF listing contained Q8, not a verified 24 GiB Q4 option.
+
+[Recorded results](../REPORT.md) · [Flash failure analysis](../artifacts/flash-notes.md)

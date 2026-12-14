@@ -14,13 +14,13 @@ RUN ./node_modules/.bin/vite build
 
 FROM python:3.13.11-slim
 WORKDIR /app
-COPY requirements.txt ./
+COPY requirements/server.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=engine /build/worker ./
 COPY --from=web /web/dist apps/web/dist
 COPY datasets/ datasets/
 COPY artifacts/ artifacts/
-COPY api.py lab.py ./
+COPY lab/__init__.py lab/api.py lab/fixtures.py ./lab/
 USER 1000:1000
 EXPOSE 7860
-CMD ["uvicorn","api:app","--host","0.0.0.0","--port","7860","--limit-concurrency","20","--no-access-log"]
+CMD ["uvicorn","lab.api:app","--host","0.0.0.0","--port","7860","--limit-concurrency","20","--no-access-log"]

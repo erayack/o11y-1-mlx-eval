@@ -1,9 +1,10 @@
 **
-!requirements.txt
+!requirements/server.txt
 !main.go
 !go.*
-!api.py
-!lab.py
+!lab/__init__.py
+!lab/api.py
+!lab/fixtures.py
 !apps/
 !apps/web/
 !apps/web/package*.json

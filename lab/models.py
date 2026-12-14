@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 from lab import read
-from run import MODELS, guard
+from lab.run import MODELS, guard
 
 EXTRA = {
     "mtp": (
@@ -124,7 +124,7 @@ def probe(port, name):
 
 def monitored(args):
     guard()
-    child = subprocess.Popen([sys.executable, "run.py", *args])
+    child = subprocess.Popen([sys.executable, "-m", "lab.run", *args])
     try:
         while child.poll() is None:
             time.sleep(1)
