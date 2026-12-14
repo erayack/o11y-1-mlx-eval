@@ -211,7 +211,9 @@ function Task({
     <section>
       <article>
         <small>
-          {item.id} · {item.family ?? item.category}
+          {incident && !reveal
+            ? "Incident investigation"
+            : `${item.id} · ${item.family ?? item.category}`}
         </small>
         <h2>{incident ? `${item.service} latency spike` : item.intent}</h2>
         {panel && (
@@ -236,11 +238,18 @@ function Task({
         )}
         {incident || panel ? (
           <>
-            <p>Choose a diagnosis based on the available evidence.</p>
+            <p>
+              {incident
+                ? 'Choose a cause only if directly confirmed. Otherwise choose “unknown”.'
+                : "Which option describes the panel?"}
+            </p>
             <select
               aria-label="Diagnosis"
               value={guess}
-              onChange={(e) => pick(e.target.value)}
+              onChange={(e) => {
+                pick(e.target.value);
+                toggle(false);
+              }}
             >
               <option value="">Select an answer</option>
               {item.options.map((x: string) => (
@@ -302,7 +311,9 @@ function Task({
               <p>
                 {guess === target ? "Correct." : "Try another case."}{" "}
                 {incident &&
-                  `Underlying cause: ${item.cause}. Confirmation: ${item.decisive}`}
+                  (target === "unknown"
+                    ? `The evidence does not confirm a cause. Withheld signal: ${item.decisive}`
+                    : `Confirmed by: ${item.decisive}`)}
               </p>
             )}
           </>
@@ -483,7 +494,11 @@ function Reports({ info, hardware }: { info: any; hardware: boolean }) {
     let active = true;
     load(undefined);
     if (id) {
-      const [prefix, num, mode] = id.split("-");
+      const [prefix, num] = id.split("-");
+      if (!["q", "d", "i2"].includes(prefix)) {
+        load({ intent: "Case from a different dataset version" });
+        return;
+      }
       get(
         "case/" +
           (prefix === "q"
@@ -491,12 +506,7 @@ function Reports({ info, hardware }: { info: any; hardware: boolean }) {
             : prefix === "d"
               ? "dashboards/"
               : "incidents/") +
-          (prefix === "i"
-            ? 4 * Number(num) +
-              ["complete", "partial", "misleading", "insufficient"].indexOf(
-                mode,
-              )
-            : Number(num)),
+          Number(num),
       )
         .then((x) => {
           if (active) load(x);

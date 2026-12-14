@@ -38,7 +38,18 @@ try {
     await click("Run query");
     await visible("Matches all five worlds");
     await click("Incident Room");
-    await click("Reveal next signal");
+    await visible("Incident investigation");
+    const diagnosis = page.getByLabel("Diagnosis");
+    await diagnosis.selectOption("unknown");
+    const check = page.getByRole("button", { name: "Check", exact: true });
+    assert(await check.isDisabled());
+    for (let i = 0; i < 6 && (await check.isDisabled()); i++)
+      await click("Reveal next signal");
+    await check.click();
+    await page.getByText(/Withheld signal:|Confirmed by:/).waitFor();
+    await page.getByRole("button", { name: "Next case" }).click();
+    await visible("Incident investigation");
+    assert.equal(await diagnosis.inputValue(), "");
     await click("Audit dashboard panels");
     await page.locator("img").waitFor();
     assert(await page.locator("img").evaluate((el) => el.naturalWidth > 0));

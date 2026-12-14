@@ -19,6 +19,14 @@ make report
 
 MLX benchmarks use 32 generated tokens maximum and repeated synthetic input at 512/2048/4096/8192/16384 tokens, three runs each. One model load per invocation; first request after load and subsequent warm requests are distinguished, not OS cold-cache measurements. Raw JSONL includes load seconds, TTFT, MLX throughput, MLX peak allocation, process high-water RSS, and macOS memory-pressure headroom before/after. Background tasks affect timing. The supervisor stops its child below 12% headroom or 1.5 GiB available; this is a precaution, not a guarantee. Avoid concurrent GPU workloads. Logs and model weights are excluded from releases.
 
+### Checks without model inference
+
+Run `make worker` and then `.venv/bin/python -m scripts.histogram_probe` with the recorded predictions. Swapping p95 and p99 in each histogram reference changed **0/30** results on the original five fixtures. Both quantiles saturate at the last finite bucket. In a separate world with cumulative bucket increments proportional to 20, 80, 99.5 and 100, **30/30** swaps changed the result. All 30 recorded Flash expressions matched the extra world. This is a sensitivity check, not 30 additional model attempts. The original 174/300 remains a five-fixture score.
+
+`make test` includes five separately authored contrasts (headroom, threshold counts, top-pod identity, memory change and counter resets). The worker must reject the wrong interpretation by result comparison in **each** original world. These checks are outside the scored set.
+
+Incident v2 uses shuffled `i2-` IDs, distinct from the legacy `i-` rows. Use a fresh prediction file, the full set of 200, and aggregate the four variants per story. A short prefix can be unbalanced. The dataset is public; keeping metadata out of prompts does not make it a hidden test.
+
 ### Optional servers
 
 For an existing OpenAI-compatible loopback service (llama-server or an externally configured MLX-VLM/MTP service):

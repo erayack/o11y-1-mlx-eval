@@ -81,8 +81,26 @@ CAUSES = [
 ]
 
 
+# Plausible, non-confirming replacements. Match the corresponding observation
+# in character and word count, without padding or missing-data sentinel tokens.
+ALTERNATIVES = [
+    "lastState.terminated.exitCode=137; cgroup memory_peak +9%",
+    "CPU usage rose during rollout; raising quota scheduled tomorrow",
+    "pool audit found pending checkouts on inbound requests; halting retries reduced backlog",
+    "pg_stat_activity lists twenty idle transactions; sampled writes show elevated latency",
+    "used_memory grew with misses; increasing capacity being debated",
+    "key expiry policy unchanged since last cache patch; shard CPU above baseline",
+    "consumer group reports slow commits; restarting agents restored metrics",
+    "publish rate climbed alongside worker CPU usage; evening batch scheduled tonight",
+    "DNS queries spiked while direct-IP health checks passed; resolver traffic stayed elevated",
+    "x509 certificate rotated before onset; services report handshake errors",
+]
+
+
 def incidents():
-    for i, (cause, component, symptom, signal, proof) in enumerate(CAUSES):
+    cases = []
+    for i, (details, alternate) in enumerate(zip(CAUSES, ALTERNATIVES, strict=True)):
+        cause, component, symptom, signal, proof = details
         for j, svc in enumerate(SERVICES):
             n = 5 * i + j
             r = random.Random(n)
@@ -93,39 +111,56 @@ def incidents():
             series = [baseline + r.randint(-12, 12) for _ in range(5)] + [
                 spike + r.randint(-45, 45) for _ in range(5)
             ]
-            for mode in ["complete", "partial", "misleading", "insufficient"]:
-                evidence = [
-                    f"12:00 UTC | {svc} p95 latency (ms), 1m intervals: {series}",
-                    f"12:05 | {svc}: {symptom}",
+            # Two matched pairs per story. A distraction changes the context,
+            # never the answerability. Only one observation differs within a pair.
+            for distractor in (False, True):
+                context = [
+                    f"12:00 UTC | {svc} p95 latency (ms), 1m intervals: {series}"
                 ]
-                if mode != "insufficient":
-                    evidence.extend(
-                        [
-                            f"12:06 | trace {n + 100}: {svc} > {component} stalled {spike - 55}ms",
-                            f"12:07 | {signal}",
-                        ]
-                    )
-                if mode == "misleading":
-                    evidence.insert(
-                        1, f"12:04 | {SERVICES[(j + 1) % 5]} deployed revision {n + 20}"
-                    )
-                proven = mode in ("complete", "misleading")
-                if proven:
-                    evidence.append("12:09 | " + proof)
-                yield dict(
-                    id=f"i-{n:02}-{mode}",
-                    kind="incident",
-                    category=mode,
-                    service=svc,
-                    story=n,
-                    options=options,
-                    evidence=evidence,
-                    reference=cause if proven else "unknown",
-                    cause=cause,
-                    decisive=proof,
-                    latency=series,
-                    grading="exact option; unknown unless direct confirmation is visible",
+                if distractor:
+                    other = SERVICES[(j + 1) % len(SERVICES)]
+                    context.append(f"12:04 | {other} deployed revision {n + 20}")
+                context.append(f"12:05 | {svc}: {symptom}")
+                extras = [
+                    f"trace {n + 100}: {svc} > {component} stalled {spike - 55}ms",
+                    signal,
+                    f"{svc}: p95 exceeded the alert threshold on two samples",
+                ]
+                count = r.randint(0, 2) if distractor else r.randint(1, 3)
+                observations = r.sample(extras, count)
+                slot = r.randrange(count + 1)
+                times = sorted(r.sample(range(6, 10), count + 1))
+                modes = (
+                    ("misleading", "insufficient")
+                    if distractor
+                    else ("complete", "partial")
                 )
+                for mode, observation in zip(modes, (proof, alternate), strict=True):
+                    lines = observations.copy()
+                    lines.insert(slot, observation)
+                    evidence = context + [
+                        f"12:{minute:02} | {line}"
+                        for minute, line in zip(times, lines, strict=True)
+                    ]
+                    proven = observation == proof
+                    cases.append(
+                        {
+                            "kind": "incident",
+                            "category": mode,
+                            "service": svc,
+                            "story": n,
+                            "options": options,
+                            "evidence": evidence,
+                            "reference": cause if proven else "unknown",
+                            "cause": cause,
+                            "decisive": proof,
+                            "latency": series,
+                            "grading": "exact option; unknown unless direct confirmation is visible",
+                        }
+                    )
+    random.Random(117).shuffle(cases)
+    for index, case in enumerate(cases):
+        yield dict(id=f"i2-{index:03}", **case)
 
 
 def render(panel, values):
@@ -174,14 +209,14 @@ def dashboards(e):
         result = e.run(expr)
         assert ("syntax" in result) == (k == 4)
         vals = [] if k == 4 else [float(v) for _, v in result["worlds"][0][0]["values"]]
-        panel = dict(
-            title=title,
-            unit=unit,
-            expr=expr,
-            values=vals,
-            min=0,
-            max=round(max(vals or [1]) * 1.05, 4),
-        )
+        panel = {
+            "title": title,
+            "unit": unit,
+            "expr": expr,
+            "values": vals,
+            "min": 0,
+            "max": round(max(vals or [1]) * 1.05, 4),
+        }
         opts = [
             "correct",
             "wrong unit",
@@ -191,17 +226,17 @@ def dashboards(e):
         ]
         ref = opts[k]
         random.Random(n).shuffle(opts)
-        yield dict(
-            kind="dashboard",
-            id=f"d-{n:02}",
-            category="panel audit",
-            intent="Does the expression and unit match the title? Pick the primary defect.",
-            dashboard=panel,
-            options=opts,
-            reference=ref,
-            png=render(panel, vals),
-            grading="exact option",
-        )
+        yield {
+            "kind": "dashboard",
+            "id": f"d-{n:02}",
+            "category": "panel audit",
+            "intent": "Does the expression and unit match the title? Pick the primary defect.",
+            "dashboard": panel,
+            "options": opts,
+            "reference": ref,
+            "png": render(panel, vals),
+            "grading": "exact option",
+        }
 
 
 if __name__ == "__main__":

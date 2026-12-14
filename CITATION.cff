@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite the software and identify the exact Git commit and dataset revisions used."
+title: "O11y-1 MLX Eval: Executable PromQL evaluation on Apple Silicon"
+type: software
+version: "0.2.0"
+license: Apache-2.0
+authors:
+  - given-names: Eray
+    family-names: Acigoz
+repository-code: "https://github.com/erayack/o11y-1-mlx-eval"
+url: "https://huggingface.co/spaces/erayack/O11y-1-Lab"

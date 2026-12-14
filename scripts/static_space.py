@@ -30,7 +30,8 @@ with tempfile.TemporaryDirectory() as temp:
         check=True,
     )
     (out / "engine.bin").write_bytes(gzip.compress(wasm.read_bytes(), mtime=0))
-for f in ["main.go", "browser_js.go", "go.mod", "go.sum", "REPORT.md"]:
+shutil.copyfile("datasets/LICENSE", out / "DATA-LICENSE.txt")
+for f in ["LICENSE", "THIRD_PARTY_NOTICES.txt", "main.go", "browser_js.go", "go.mod", "go.sum", "REPORT.md"]:
     shutil.copyfile(f, out / f)
 card = (
     (src / "README.md")

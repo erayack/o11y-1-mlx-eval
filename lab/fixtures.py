@@ -6,14 +6,17 @@ from pathlib import Path
 
 DATA = Path("datasets")
 DATA.mkdir(exist_ok=True)
-SERVICES = "cart pay search auth orders".split()
+SERVICES = ["cart", "pay", "search", "auth", "orders"]
 SCHEMA = "cpu_cores, cpu_limit, memory_bytes: gauges; http_total: counter with code=200|500; duration_seconds_bucket: classic counter histogram with le=0.1|0.5|1|+Inf. Common labels service=cart|pay|search|auth|orders, zone=east|west, cluster=blue|green, pod. Scrape interval 60s."
 
 
 class Worker:
-    def __init__(self):
+    def __init__(self, *, histogram_probe=False):
         self.p = subprocess.Popen(
-            ["./worker"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+            ["./worker", "--histogram-probe"] if histogram_probe else ["./worker"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
         )
 
     def run(self, q):
@@ -24,6 +27,7 @@ class Worker:
     def close(self):
         self.p.stdin.close()
         self.p.wait()
+        self.p.stdout.close()
 
 
 def match(a, b):
@@ -77,17 +81,14 @@ def queries(engine):
         cpu = "cpu_cores" + sel
         mem = "memory_bytes" + sel
         quant = 0.95 if w == 5 else 0.99
+        selector = {"zone": "east", "cluster": "blue", "pod": svc + "-0"}[g]
+        missing = {"zone": "west", "cluster": "green", "pod": svc + "-3"}[g]
         for j, (cat, intent, q) in enumerate(
             [
                 (
                     "selectors",
-                    f'List {"CPU cores" if w == 5 else "memory bytes"} per pod for {g}="{dict(zone="east", cluster="blue", pod=svc + "-0")[g]}".',
-                    (cpu if w == 5 else mem)[:-1]
-                    + ","
-                    + g
-                    + '="'
-                    + dict(zone="east", cluster="blue", pod=svc + "-0")[g]
-                    + '"}',
+                    f'List {"CPU cores" if w == 5 else "memory bytes"} per pod for {g}="{selector}".',
+                    (cpu if w == 5 else mem)[:-1] + "," + g + '="' + selector + '"}',
                 ),
                 (
                     "aggregation",
@@ -129,7 +130,7 @@ def queries(engine):
                 ),
                 (
                     "missing",
-                    f'Return absent_over_time for pod {svc}-3 with {g}="{dict(zone="west", cluster="green", pod=svc + "-3")[g]}" on {"cpu_cores" if w == 5 else "memory_bytes"} over {w}m.',
+                    f'Return absent_over_time for pod {svc}-3 with {g}="{missing}" on {"cpu_cores" if w == 5 else "memory_bytes"} over {w}m.',
                     f'absent_over_time({"cpu_cores" if w == 5 else "memory_bytes"}{{service="{svc}",pod="{svc}-3"'
                     + (
                         {
@@ -151,11 +152,11 @@ def queries(engine):
         ):
             result = engine.run(q)
             assert any(result.get("worlds", [])), (q, result)
-            yield dict(
-                id=f"q-{10 * i + j:03}",
-                kind="query",
-                category=cat,
-                difficulty=[
+            yield {
+                "id": f"q-{10 * i + j:03}",
+                "kind": "query",
+                "category": cat,
+                "difficulty": [
                     "easy",
                     "easy",
                     "medium",
@@ -167,12 +168,12 @@ def queries(engine):
                     "medium",
                     "hard",
                 ][j],
-                intent=f"For service {svc}: {intent}",
-                schema=SCHEMA,
-                reference=q,
-                worlds=result["worlds"],
-                grading="series labels + timestamps + values; rtol 1e-6, atol 1e-9",
-            )
+                "intent": f"For service {svc}: {intent}",
+                "schema": SCHEMA,
+                "reference": q,
+                "worlds": result["worlds"],
+                "grading": "series labels + timestamps + values; rtol 1e-6, atol 1e-9",
+            }
 
 
 CATS = [
@@ -265,20 +266,20 @@ def repairs(engine):
             key = ref["canonical"]
             assert key not in seen, key
             seen.add(key)
-            yield dict(
-                id=f"r-{k * 1000 + i:04}",
-                family=cat,
-                split="test" if k == 7 else "validation" if k == 6 else "train",
-                intent=f"For {svc}, compute {task} grouped by {g} over {w}m.",
-                broken_query=bad,
-                correct_query=good,
-                error_types=[] if k == 9 else [cat],
-                fixture_count=5,
-                validation="parse_error"
+            yield {
+                "id": f"r-{k * 1000 + i:04}",
+                "family": cat,
+                "split": "test" if k == 7 else "validation" if k == 6 else "train",
+                "intent": f"For {svc}, compute {task} grouped by {g} over {w}m.",
+                "broken_query": bad,
+                "correct_query": good,
+                "error_types": [] if k == 9 else [cat],
+                "fixture_count": 5,
+                "validation": "parse_error"
                 if k == 0
                 else "execution_error"
                 if k == 6
                 else "identical"
                 if k == 9
                 else "divergent",
-            )
+            }

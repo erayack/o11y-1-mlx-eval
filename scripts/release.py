@@ -17,6 +17,9 @@ REPAIR = "PromQL-Repair-10K"
 MAC = "O11y-1-Mac"
 PUBLIC = [SPACE, EVAL, REPAIR, MAC]
 COMMON = [
+    "LICENSE",
+    "datasets/LICENSE",
+    "THIRD_PARTY_NOTICES.txt",
     "lab/__init__.py",
     "lab/api.py",
     "lab/fixtures.py",
@@ -47,6 +50,11 @@ EXTRA = [
     "scripts/release.py",
     "tests/__init__.py",
     "tests/test_lab.py",
+    "tests/test_incidents.py",
+    "tests/test_promql_contrasts.py",
+    "scripts/histogram_probe.py",
+    "docs/querydoctor.md",
+    "CITATION.cff",
     "docs/benchmarking.md",
     "docs/development.md",
     "requirements/mac.txt",
@@ -215,7 +223,7 @@ def stage():
                         for w in r["worlds"]:
                             for s in w:
                                 s["values"] = [
-                                    dict(timestamp=t, value=v) for t, v in s["values"]
+                                    {"timestamp": t, "value": v} for t, v in s["values"]
                                 ]
                 (out / (dataset + ".jsonl")).write_text(
                     "".join(json.dumps(r) + "\n" for r in rows)
@@ -227,6 +235,8 @@ def stage():
                 (out / (split + ".jsonl")).write_text(
                     "".join(json.dumps(r) + "\n" for r in data if r["split"] == split)
                 )
+        if name in (EVAL, REPAIR):
+            copy("datasets/LICENSE", out, "LICENSE")
         (out / "SHA256SUMS").write_text(manifest(out))
         print(out)
 

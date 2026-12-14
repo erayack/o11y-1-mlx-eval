@@ -69,6 +69,11 @@ func world(w int) storage.Queryable {
 						jitter *= 4
 					}
 					v := []float64{n/12 + jitter/100, 2 + n/5, (n*90 + jitter) * 1048576, 50*n + jitter, 1 + jitter*float64(b+1)/8, 2*n + jitter/10, 8*n + jitter, 12*n + jitter*2, 15*n + jitter*3}[k]
+					// Opt-in diagnostic only. Both p95 and p99 fall inside
+					// the last finite bucket instead of saturating at its bound.
+					if w == 5 && k >= 5 {
+						v = n * [...]float64{20, 80, 99.5, 100}[k-5]
+					}
 					if k >= 3 {
 						count += v
 						v = count
@@ -151,6 +156,9 @@ func run(q string) (out map[string]any) {
 func main() {
 	for w := 0; w < 5; w++ {
 		db = append(db, world(w))
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--histogram-probe" {
+		db = []storage.Queryable{world(5)}
 	}
 	in := bufio.NewScanner(os.Stdin)
 	enc := json.NewEncoder(os.Stdout)

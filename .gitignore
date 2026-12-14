@@ -9,5 +9,6 @@ release/
 static-space/
 worker
 /work/querydoctor/
+/work/polish/
 datasets/*.tmp
 .env*
