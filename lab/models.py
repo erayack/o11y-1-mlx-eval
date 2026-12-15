@@ -122,9 +122,9 @@ def probe(port, name):
             file.write(json.dumps(result) + "\n")
 
 
-def monitored(args):
+def monitored(args, module="lab.run"):
     guard()
-    child = subprocess.Popen([sys.executable, "-m", "lab.run", *args])
+    child = subprocess.Popen([sys.executable, "-m", module, *args])
     try:
         while child.poll() is None:
             time.sleep(1)

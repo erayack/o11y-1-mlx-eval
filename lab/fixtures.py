@@ -11,9 +11,14 @@ SCHEMA = "cpu_cores, cpu_limit, memory_bytes: gauges; http_total: counter with c
 
 
 class Worker:
-    def __init__(self, *, histogram_probe=False):
+    def __init__(self, *, histogram_probe=False, v2=False, visible=False):
+        if (visible and not v2) or (histogram_probe and v2):
+            raise ValueError("incompatible fixture modes")
+        args = ["./worker"] + (["--histogram-probe"] if histogram_probe else [])
+        if v2:
+            args = ["work/v2/worker", "--v2-visible" if visible else "--v2"]
         self.p = subprocess.Popen(
-            ["./worker", "--histogram-probe"] if histogram_probe else ["./worker"],
+            args,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,

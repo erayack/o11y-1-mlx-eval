@@ -102,7 +102,21 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      await click("PromQL");
+      await click("PromQL v2 · MCP");
+      const filter = page.getByLabel("Comparison", { exact: true });
+      await filter.selectOption("2");
+      const feedbackCases = page.getByLabel("Feedback case").locator("option");
+      assert.equal(await feedbackCases.count(), 5);
+      await filter.selectOption("3");
+      assert.equal(await feedbackCases.count(), 500);
+      await page.getByLabel("Feedback case").selectOption("499");
+      await page.getByText("Execution result shown to Flash").click();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await click("PromQL v1");
       assert.equal(
         await page.locator('select[aria-label="Recorded case"] option').count(),
         30,

@@ -1,5 +1,19 @@
 # Recorded runs
 
+## PromQL v2 · Flash 4-bit MLX on Apple M4 Pro
+
+| Condition | Correct | Accuracy |
+|---|---:|---:|
+| First draft | 246/500 | 49.2% |
+| Blind review | 249/500 | 49.8% |
+| MCP review | 258/500 | 51.6% |
+
+The harness executed the same draft on normal traffic and supplied the result for one revision. Blind review used the same instructions without output. All responses were scored on five worlds. Against the draft, MCP fixed 12 and broke none. Against blind review it gained 14 and lost five (+1.8 percentage points). All five losses involved counting memory series. Five templates improved, one declined and 44 tied. These are 50 structures with ten variants each, not independent trials. This measures fixed feedback, not autonomous tool use.
+
+[Protocol and raw trajectories](https://github.com/erayack/o11y-1-mlx-eval/tree/main/eval_v2)
+
+## Original benchmark
+
 Synthetic tasks only. Accuracy over the completed subset, not a leaderboard. Base is Qwen2.5-1.5B, not the parent of O11y-1.
 
 ## Matched PromQL cases

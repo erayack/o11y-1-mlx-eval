@@ -32,6 +32,8 @@ COMMON = [
     "Dockerfile",
     ".dockerignore",
     "apps/web/main.tsx",
+    "apps/web/Feedback.tsx",
+    "apps/web/public/feedback.json",
     "apps/web/index.html",
     "apps/web/style.css",
     "apps/web/package.json",
@@ -44,6 +46,22 @@ COMMON = [
     "artifacts/hardware.jsonl",
 ]
 EXTRA = [
+    "cmd/queryshape/main.go",
+    "datasets/v2/tasks.jsonl",
+    "datasets/v2/keys.jsonl",
+    "datasets/v2/mutants.jsonl",
+    "datasets/v2/manifest.json",
+    "artifacts/v2/flash-full.jsonl",
+    "artifacts/v2/flash-full-report.json",
+    "eval_v2/README.md",
+    "eval_v2/build.py",
+    "eval_v2/tasks.py",
+    "eval_v2/checks.py",
+    "eval_v2/export.py",
+    "eval_v2/run.py",
+    "eval_v2/server.py",
+    "eval_v2/report.py",
+    "eval_v2/resume.py",
     "artifacts/flash-notes.md",
     "lab/__main__.py",
     "lab/run.py",
@@ -164,6 +182,20 @@ def report():
     bench = records("hardware")
     lines = [
         "# Recorded runs",
+        "",
+        "## PromQL v2 · Flash 4-bit MLX on Apple M4 Pro",
+        "",
+        "| Condition | Correct | Accuracy |",
+        "|---|---:|---:|",
+        "| First draft | 246/500 | 49.2% |",
+        "| Blind review | 249/500 | 49.8% |",
+        "| MCP review | 258/500 | 51.6% |",
+        "",
+        "The harness executed the same draft on normal traffic and supplied the result for one revision. Blind review used the same instructions without output. All responses were scored on five worlds. Against the draft, MCP fixed 12 and broke none. Against blind review it gained 14 and lost five (+1.8 percentage points). All five losses involved counting memory series. Five templates improved, one declined and 44 tied. These are 50 structures with ten variants each, not independent trials. This measures fixed feedback, not autonomous tool use.",
+        "",
+        "[Protocol and raw trajectories](https://github.com/erayack/o11y-1-mlx-eval/tree/main/eval_v2)",
+        "",
+        "## Original benchmark",
         "",
         "Synthetic tasks only. Accuracy over the completed subset, not a leaderboard. Base is Qwen2.5-1.5B, not the parent of O11y-1.",
         "",
@@ -299,6 +331,9 @@ def stage():
                 copy("cards/space.md", out, "README.md")
         elif name == EVAL:
             copy("cards/eval.md", out, "README.md")
+            for file in ("tasks.jsonl", "keys.jsonl", "mutants.jsonl", "manifest.json"):
+                copy("datasets/v2/" + file, out, "v2/" + file)
+            copy("artifacts/v2/flash-full-report.json", out, "v2/flash-full-report.json")
             for dataset in ["queries", "incidents", "dashboards"]:
                 rows = read(dataset)
                 if dataset == "queries":

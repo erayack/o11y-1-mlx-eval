@@ -38,14 +38,20 @@ func (*series) Err() error                        { return nil }
 func (*series) Warnings() annotations.Annotations { return nil }
 
 // Five worlds: normal, counter reset, intermittent scrape loss, burst, missing pod.
-func world(w int) storage.Queryable {
+func world(w int) storage.Queryable { return fixture(w, false) }
+
+func fixture(w int, v2 bool) storage.Queryable {
+	pods := 4
+	if v2 {
+		pods = 8
+	}
 	var all []storage.Series
 	for a, svc := range []string{"cart", "pay", "search", "auth", "orders"} {
-		for b := 0; b < 4; b++ {
+		for b := 0; b < pods; b++ {
 			if w == 4 && b == 3 {
 				continue
 			}
-			base := map[string]string{"service": svc, "pod": fmt.Sprintf("%s-%d", svc, b), "zone": []string{"east", "west"}[b%2], "cluster": []string{"blue", "green"}[b/2]}
+			base := map[string]string{"service": svc, "pod": fmt.Sprintf("%s-%d", svc, b), "zone": []string{"east", "west"}[b%2], "cluster": []string{"blue", "green"}[(b/2)%2]}
 			for k, name := range []string{"cpu_cores", "cpu_limit", "memory_bytes", "http_total", "http_total", "duration_seconds_bucket", "duration_seconds_bucket", "duration_seconds_bucket", "duration_seconds_bucket"} {
 				ls := map[string]string{"__name__": name}
 				for key, val := range base {
@@ -73,6 +79,13 @@ func world(w int) storage.Queryable {
 					// the last finite bucket instead of saturating at its bound.
 					if w == 5 && k >= 5 {
 						v = n * [...]float64{20, 80, 99.5, 100}[k-5]
+					}
+					if v2 && k >= 5 {
+						// Vary the distribution over time as well as across pods.
+						// Even the smallest finite CDF at 1s exceeds 0.99.
+						phase := float64((i*i+7*b+3*a+i*w)%23) / 22
+						tail := float64((3*i+b*b+a+w)%19) / 18
+						v = (1000*n + jitter*10) * [...]float64{0.18 + phase*0.12, 0.65 + phase*0.2, 0.992 + tail*0.007, 1}[k-5]
 					}
 					if k >= 3 {
 						count += v
@@ -154,8 +167,15 @@ func run(q string) (out map[string]any) {
 	return map[string]any{"worlds": results, "canonical": expr.String()}
 }
 func main() {
+	mode := ""
+	if len(os.Args) == 2 {
+		mode = os.Args[1]
+	}
 	for w := 0; w < 5; w++ {
-		db = append(db, world(w))
+		db = append(db, fixture(w, mode == "--v2" || mode == "--v2-visible"))
+		if mode == "--v2-visible" {
+			break
+		}
 	}
 	if len(os.Args) == 2 && os.Args[1] == "--histogram-probe" {
 		db = []storage.Queryable{world(5)}

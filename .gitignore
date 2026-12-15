@@ -10,5 +10,6 @@ static-space/
 worker
 /work/querydoctor/
 /work/polish/
+/work/v2/
 datasets/*.tmp
 .env*

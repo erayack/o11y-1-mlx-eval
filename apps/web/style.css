@@ -595,6 +595,30 @@ footer {
   border-color: var(--ds-accent);
   color: var(--ds-accent);
 }
+.feedback {
+  max-width: 76ch;
+  margin: var(--ds-space-5) auto;
+}
+.feedback th:first-child {
+  text-align: left;
+}
+.feedback pre {
+  background: var(--ds-surface);
+  padding: var(--ds-space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 22rem;
+  overflow: auto;
+}
+.feedback details {
+  margin-block: var(--ds-space-4);
+}
+.feedback .pager {
+  flex-wrap: wrap;
+}
+.feedback a {
+  color: var(--ds-accent);
+}
 .audit th {
   text-align: left;
   white-space: normal;

@@ -9,7 +9,8 @@ FROM node:24.16.0-slim AS web
 WORKDIR /web
 COPY apps/web/package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY apps/web/index.html apps/web/main.tsx apps/web/style.css ./
+COPY apps/web/index.html apps/web/main.tsx apps/web/Feedback.tsx apps/web/style.css ./
+COPY apps/web/public/feedback.json ./public/feedback.json
 RUN ./node_modules/.bin/vite build
 
 FROM python:3.13.11-slim

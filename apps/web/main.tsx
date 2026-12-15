@@ -9,6 +9,7 @@ import {
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import "./style.css";
+import Feedback from "./Feedback";
 ec.use([
   LineChart,
   TooltipComponent,
@@ -470,11 +471,20 @@ function Browser({
     </>
   );
 }
-function Reports({ info, hardware }: { info: any; hardware: boolean }) {
-  const [task, choose] = useState("queries");
+function Reports({
+  info,
+  hardware,
+  feedback,
+}: {
+  info: any;
+  hardware: boolean;
+  feedback: boolean;
+}) {
+  const [task, choose] = useState(feedback ? "feedback" : "queries");
   if (hardware) return <RunReport info={info} hardware />;
   const labels = {
-    queries: "PromQL",
+    queries: "PromQL v1",
+    feedback: "PromQL v2 · MCP",
     incidents: "Incidents",
     dashboards: "Dashboard JSON",
   };
@@ -483,7 +493,7 @@ function Reports({ info, hardware }: { info: any; hardware: boolean }) {
       <div className="pager" role="group" aria-label="Recorded task">
         {Object.entries(labels).map(
           ([key, label]) =>
-            (key === "queries" || info.audit?.[key]) && (
+            (key === "queries" || key === "feedback" || info.audit?.[key]) && (
               <button
                 key={key}
                 aria-pressed={key === task}
@@ -494,7 +504,9 @@ function Reports({ info, hardware }: { info: any; hardware: boolean }) {
             ),
         )}
       </div>
-      {task === "queries" ? (
+      {task === "feedback" ? (
+        <Feedback />
+      ) : task === "queries" ? (
         <RunReport info={info} hardware={false} />
       ) : (
         <ChoiceReport key={task} info={info} task={task} />
@@ -949,7 +961,8 @@ function App() {
     return () => m.removeEventListener("change", update);
   }, []);
 
-  const [tab, set] = useState(0),
+  const [feedback, showFeedback] = useState(false),
+    [tab, set] = useState(0),
     [info, load] = useState<any>(),
     [panels, switchTo] = useState(false),
     [error, fail] = useState("");
@@ -992,7 +1005,10 @@ function App() {
           {tabs.map((t, i) => (
             <button
               aria-current={i === tab ? "page" : undefined}
-              onClick={() => set(i)}
+              onClick={() => {
+                showFeedback(false);
+                set(i);
+              }}
               key={t}
             >
               {t}
@@ -1011,6 +1027,15 @@ function App() {
                     Edit the PromQL expression and compare its output with the
                     reference across five traffic patterns.
                   </p>
+                  <button
+                    className="quiet"
+                    onClick={() => {
+                      showFeedback(true);
+                      set(4);
+                    }}
+                  >
+                    PromQL v2: inspect 12 fixes with MCP
+                  </button>
                 </div>
                 <Wave />
               </div>
@@ -1038,7 +1063,7 @@ function App() {
                 overview={!tab}
               />
             ) : (
-              <Reports hardware={tab === 5} info={info} />
+              <Reports hardware={tab === 5} feedback={feedback} info={info} />
             )}
           </div>
         )}

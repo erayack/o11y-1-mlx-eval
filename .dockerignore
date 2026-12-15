@@ -11,6 +11,9 @@
 !apps/web/package*.json
 !apps/web/index.html
 !apps/web/main.tsx
+!apps/web/Feedback.tsx
+!apps/web/public/
+!apps/web/public/feedback.json
 !apps/web/style.css
 !datasets/*.jsonl
 !artifacts/*.jsonl
