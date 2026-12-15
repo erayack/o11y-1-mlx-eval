@@ -1,0 +1,18 @@
+name: O11y-1 Eval — PromQL v2
+description: >-
+  Accuracy in percent on 500 synthetic PromQL tasks (50 templates).
+  A query must match reference labels, timestamps and values in all five worlds.
+  Compare a single draft, blind revision of that draft and revision after a
+  single harness-run MCP query on the normal world. Higher is better.
+leaderboard:
+  base_models_only: false
+tasks:
+  - id: promql_v2_draft
+    config: promql_v2
+    split: test
+  - id: promql_v2_blind
+    config: promql_v2
+    split: test
+  - id: promql_v2_mcp
+    config: promql_v2
+    split: test

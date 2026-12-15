@@ -90,6 +90,7 @@ EXTRA = [
     "apps/web/local.js",
     "apps/web/prom-worker.js",
     "cards/eval.md",
+    "cards/eval.yaml",
     "cards/repair.md",
     "cards/space.md",
 ]
@@ -331,6 +332,7 @@ def stage():
                 copy("cards/space.md", out, "README.md")
         elif name == EVAL:
             copy("cards/eval.md", out, "README.md")
+            copy("cards/eval.yaml", out, "eval.yaml")
             for file in ("tasks.jsonl", "keys.jsonl", "mutants.jsonl", "manifest.json"):
                 copy("datasets/v2/" + file, out, "v2/" + file)
             copy("artifacts/v2/flash-full-report.json", out, "v2/flash-full-report.json")
