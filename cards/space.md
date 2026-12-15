@@ -7,7 +7,7 @@ license: apache-2.0
 sdk: docker
 app_port: 7860
 pinned: false
-tags: [grafana, o11y-1, observability, prometheus, promql, evaluation, sre, webassembly]
+tags: [grafana, o11y-1, observability, prometheus, promql, evaluation, sre, webassembly, benchmark, llm-evaluation, mcp, mlx, apple-silicon]
 models:
 - manojm321/o11y-1-flash-4bit-mlx
 - Qwen/Qwen2.5-1.5B
@@ -15,7 +15,7 @@ models:
 datasets:
 - erayack/O11y-1-Eval
 - erayack/PromQL-Repair-10K
-short_description: Explore O11y-1 Flash PromQL results on Apple Silicon.
+short_description: O11y-1 Flash on 500 PromQL tasks with and without MCP.
 ---
 # O11y-1 Lab
 

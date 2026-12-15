@@ -1,7 +1,7 @@
 ---
 license: cc-by-4.0
 language: [en]
-tags: [grafana, o11y-1, observability, prometheus, promql, evaluation, sre, synthetic]
+tags: [grafana, o11y-1, observability, prometheus, promql, evaluation, sre, synthetic, benchmark, llm-evaluation, mcp, mlx, apple-silicon]
 configs:
 - config_name: queries
   default: true
@@ -30,6 +30,8 @@ configs:
     path: v2/mutants.jsonl
 ---
 # O11y-1 Eval
+
+Compare first drafts, blind review and execution feedback on 500 PromQL tasks. Reproduce the published 4-bit MLX scores from recorded answers without downloading the model.
 
 Synthetic data by [Eray Acikgoz](https://huggingface.co/erayack) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author, link this dataset and the license, and indicate changes. The original splits and default configuration are unchanged.
 
